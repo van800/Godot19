@@ -12,7 +12,11 @@ config_version=5
 
 config/name="Godot19"
 run/main_scene="uid://d1hr3m3q0ljcn"
-config/features=PackedStringArray("GL Compatibility")
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[dotnet]
+
+project/assembly_name="Godot19"
 
 [editor_plugins]
 

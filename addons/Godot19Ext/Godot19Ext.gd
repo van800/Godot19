@@ -9,4 +9,7 @@ func _enter_tree() -> void:
 	pass
 
 func _exit_tree() -> void:
-	pass
+	# a simple automation, which verifies that the plugin is loaded, when running on the CI with `--rider-addon-tests`
+	var args = OS.get_cmdline_args()
+	if "--addon-tests" in args:
+		print("==== addon-tests finished ====")
