@@ -1,0 +1,4 @@
+[submodule "addons/Godot19Ext/cpp/godot-cpp"]
+	path = addons/Godot19Ext/cpp/godot-cpp
+	url = https://github.com/godotengine/godot-cpp
+	branch = master
