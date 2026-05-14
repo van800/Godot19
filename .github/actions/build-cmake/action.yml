@@ -1,0 +1,65 @@
+name: Build with CMake
+description: Configure and build the GDExtension using CMake.
+
+inputs:
+  platform:
+    required: true
+    description: Target platform (linux, windows, macos).
+  arch:
+    required: true
+    description: Target architecture (e.g. x86_64, arm64, universal). Used for the cache key.
+  cmake-arch:
+    required: false
+    description: Visual Studio architecture flag for Windows (e.g. x64, ARM64).
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup godot-cpp
+      uses: ./addons/Godot19Ext/cpp/godot-cpp/.github/actions/setup-godot-cpp
+      with:
+        platform: ${{ inputs.platform }}
+        buildtool: cmake
+
+    # The Visual Studio generator does not support CMAKE_*_COMPILER_LAUNCHER,
+    # so ccache cannot be used on Windows with that generator.
+    - name: Install ccache
+      if: ${{ inputs.platform != 'windows' }}
+      uses: hendrikmuhs/ccache-action@v1.2
+      with:
+        # Content-addressed cache keyed on godot-cpp version + platform + arch.
+        # Equivalent to SCons's CacheDir: hits are based on source hash + flags,
+        # not file timestamps, so git checkout resetting mtimes is not a problem.
+        key: godot-cpp-${{ inputs.platform }}-${{ inputs.arch }}-${{ hashFiles('addons/Godot19Ext/cpp/godot-cpp/CMakeLists.txt') }}
+        # Restore from any prior run for this platform/arch if the exact key misses.
+        restore-keys: godot-cpp-${{ inputs.platform }}-${{ inputs.arch }}-
+        # Only cache godot-cpp compilations; user code is fast to rebuild.
+        max-size: 500M
+
+    - name: Configure (Unix)
+      if: ${{ inputs.platform != 'windows' }}
+      shell: bash
+      working-directory: addons/Godot19Ext/cpp
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+    - name: Configure (Windows)
+      if: ${{ inputs.platform == 'windows' }}
+      shell: pwsh
+      working-directory: addons/Godot19Ext/cpp
+      run: cmake -S . -B build -G "Visual Studio 17 2022" -A ${{ inputs.cmake-arch }}
+
+    - name: Build (Unix)
+      if: ${{ inputs.platform != 'windows' }}
+      shell: bash
+      working-directory: addons/Godot19Ext/cpp
+      run: cmake --build build
+
+    - name: Build (Windows)
+      if: ${{ inputs.platform == 'windows' }}
+      shell: pwsh
+      working-directory: addons/Godot19Ext/cpp
+      run: cmake --build build --config Release
